@@ -16,7 +16,12 @@ pipeline {
 
         stage('Run Tests') {
             steps {
-                sh 'cd messaging_app && pytest --maxfail=1 --disable-warnings -q'
+                sh '''
+                cd messaging_app
+                pip install coverage pytest
+                coverage run -m pytest --maxfail=1 --disable-warnings -q --junitxml=junit-report.xml
+                coverage xml -o coverage.xml
+                '''
             }
         }
 
@@ -35,7 +40,8 @@ pipeline {
 
     post {
         always {
-            junit 'messaging_app/**/junit-*.xml'
+            junit 'messaging_app/junit-report.xml'
+            archiveArtifacts artifacts: 'messaging_app/coverage.xml', allowEmptyArchive: true
         }
     }
 }
