@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git 'https://github.com/VinnyMelato/alx-backend-python.git'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                sh 'pip install -r messaging_app/requirements.txt'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                sh 'cd messaging_app && pytest --maxfail=1 --disable-warnings -q'
+            }
+        }
+
+        stage('Build and Push Docker') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+                    sh '''
+                    echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                    docker build -t "$DOCKER_USERNAME/messaging_app:latest" messaging_app
+                    docker push "$DOCKER_USERNAME/messaging_app:latest"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            junit 'messaging_app/**/junit-*.xml'
+        }
+    }
+}
